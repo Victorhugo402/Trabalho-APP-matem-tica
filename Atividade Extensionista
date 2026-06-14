@@ -1,0 +1,245 @@
+import tkinter as tk
+from tkinter import messagebox
+from tkinter import scrolledtext
+import random
+
+class AppMatematica:
+    def __init__(self, root):
+        self.root = root
+        self.root.title("Tutor de Matemática Interativo + Histórico")
+        # Aumentamos a largura de 600 para 850 para caber o painel do histórico na lateral
+        self.root.geometry("850x550")
+        self.root.configure(bg="#f0f4f8")
+        
+        # Variáveis de controle
+        self.resposta_correta = 0
+        self.feedback_atual = ""
+        self.questao_texto_atual = "" # Armazena a pergunta limpa para o histórico
+        
+        # --- Interface Visual Principal (Lado Esquerdo) ---
+        self.frame_esquerdo = tk.Frame(root, bg="#f0f4f8")
+        self.frame_esquerdo.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=10)
+        
+        # Título
+        self.lbl_titulo = tk.Label(self.frame_esquerdo, text="Treino de Matemática", font=("Arial", 16, "bold"), bg="#f0f4f8", fg="#1a365d")
+        self.lbl_titulo.pack(pady=10)
+        
+        # Grid de Botões de Seleção de Nível
+        self.frame_botoes = tk.Frame(self.frame_esquerdo, bg="#f0f4f8")
+        self.frame_botoes.pack(pady=5)
+        
+        # Linha 1 das Operações Básicas
+        self.btn_soma = tk.Button(self.frame_botoes, text="Soma", command=self.nova_soma, font=("Arial", 10, "bold"), bg="#4299e1", fg="white", width=12)
+        self.btn_soma.grid(row=0, column=0, padx=4, pady=4)
+        
+        self.btn_sub = tk.Button(self.frame_botoes, text="Subtração", command=self.nova_subtracao, font=("Arial", 10, "bold"), bg="#4299e1", fg="white", width=12)
+        self.btn_sub.grid(row=0, column=1, padx=4, pady=4)
+        
+        self.btn_mult = tk.Button(self.frame_botoes, text="Multiplicação", command=self.nova_multiplicacao, font=("Arial", 10, "bold"), bg="#4299e1", fg="white", width=12)
+        self.btn_mult.grid(row=0, column=2, padx=4, pady=4)
+        
+        # Linha 2
+        self.btn_div = tk.Button(self.frame_botoes, text="Divisão", command=self.nova_divisao, font=("Arial", 10, "bold"), bg="#4299e1", fg="white", width=12)
+        self.btn_div.grid(row=1, column=0, padx=4, pady=4)
+        
+        self.btn_afim = tk.Button(self.frame_botoes, text="Eq. Afim (1º Grau)", command=self.nova_afim, font=("Arial", 10, "bold"), bg="#48bb78", fg="white", width=15)
+        self.btn_afim.grid(row=1, column=1, columnspan=2, padx=4, pady=4, sticky="we")
+        
+        # Área da Pergunta
+        self.lbl_pergunta = tk.Label(self.frame_esquerdo, text="Clique em um dos botões acima para começar!", font=("Arial", 12, "italic"), bg="#f0f4f8", fg="#4a5568", wraplength=450)
+        self.lbl_pergunta.pack(pady=15)
+        
+        # Campo de Resposta
+        self.frame_resposta = tk.Frame(self.frame_esquerdo, bg="#f0f4f8")
+        self.frame_resposta.pack(pady=5)
+        
+        self.lbl_sua_resposta = tk.Label(self.frame_resposta, text="Sua resposta:", font=("Arial", 11), bg="#f0f4f8")
+        self.lbl_sua_resposta.grid(row=0, column=0, padx=5)
+        
+        self.ent_resposta = tk.Entry(self.frame_resposta, font=("Arial", 11), width=12)
+        self.ent_resposta.grid(row=0, column=1, padx=5)
+        
+        self.btn_verificar = tk.Button(self.frame_esquerdo, text="Verificar Resposta", command=self.verificar_resposta, font=("Arial", 11, "bold"), bg="#ed8936", fg="white", width=22)
+        self.btn_verificar.pack(pady=10)
+        
+        # Área de Explicação/Feedback Didático
+        self.lbl_explicao_titulo = tk.Label(self.frame_esquerdo, text="Explicação Passo a Passo:", font=("Arial", 11, "bold"), bg="#f0f4f8", fg="#2d3748")
+        self.lbl_explicao_titulo.pack(pady=(10, 0))
+        
+        self.txt_feedback = scrolledtext.ScrolledText(self.frame_esquerdo, width=55, height=12, font=("Arial", 10), bg="white", fg="#2d3748")
+        self.txt_feedback.pack(pady=5, padx=10)
+        self.txt_feedback.config(state=tk.DISABLED)
+
+        # --- Painel do Histórico (Lado Direito) ---
+        self.frame_direito = tk.Frame(root, bg="#e2e8f0", bd=1, relief=tk.SUNKEN)
+        self.frame_direito.pack(side=tk.RIGHT, fill=tk.Y, padx=10, pady=10)
+        
+        self.lbl_hist_titulo = tk.Label(self.frame_direito, text="Histórico da Sessão", font=("Arial", 12, "bold"), bg="#e2e8f0", fg="#2d3748")
+        self.lbl_hist_titulo.pack(pady=5)
+        
+        # Lista com barra de rolagem para o histórico
+        self.frame_lista = tk.Frame(self.frame_direito)
+        self.frame_lista.pack(padx=5, pady=5, fill=tk.BOTH, expand=True)
+        
+        self.scroll_hist = tk.Scrollbar(self.frame_lista)
+        self.scroll_hist.pack(side=tk.RIGHT, fill=tk.Y)
+        
+        self.list_historico = tk.Listbox(self.frame_lista, width=35, height=22, font=("Courier", 9), yscrollcommand=self.scroll_hist.set)
+        self.list_historico.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+        self.scroll_hist.config(command=self.list_historico.yview)
+        
+        # Botão para limpar histórico
+        self.btn_limpar_hist = tk.Button(self.frame_direito, text="Limpar Histórico", command=self.limpar_historico, font=("Arial", 9), bg="#a0aec0", fg="white")
+        self.btn_limpar_hist.pack(pady=5)
+
+    # --- Lógica Matemática das Operações ---
+
+    def preparar_nova_questao(self):
+        self.ent_resposta.delete(0, tk.END)
+        self.ent_resposta.focus()
+
+    def nova_soma(self):
+        self.preparar_nova_questao()
+        a = random.randint(10, 99)
+        b = random.randint(10, 99)
+        self.resposta_correta = a + b
+        self.questao_texto_atual = f"{a} + {b}"
+        
+        self.lbl_pergunta.config(text=f"Quanto é {self.questao_texto_atual}?", font=("Arial", 14, "bold"), fg="#2b6cb0")
+        
+        self.feedback_atual = f"Operação: Soma Básica\nQuestão: {a} + {b}\n\n" \
+                              f"Como calcular corretamente:\n" \
+                              f"1. Alinhe os números: {a} em cima e {b} embaixo.\n" \
+                              f"2. Some as unidades. Se passar de 9, lembre-se de subir o 'vai um' para a dezena.\n" \
+                              f"3. O resultado exato é {self.resposta_correta}.\n\n" \
+                              f"Erros comuns:\n" \
+                              f"• {self.resposta_correta - 10} ou {self.resposta_correta - 1}: Esquecer de somar o número que 'subiu'.\n" \
+                              f"• {abs(a - b)}: Confundir o sinal de '+' e acabar subtraindo por distração."
+        
+        self.atualizar_feedback("Escreva sua resposta e clique em 'Verificar Resposta'.")
+
+    def nova_subtracao(self):
+        self.preparar_nova_questao()
+        a = random.randint(20, 99)
+        b = random.randint(5, a)
+        self.resposta_correta = a - b
+        self.questao_texto_atual = f"{a} - {b}"
+        
+        self.lbl_pergunta.config(text=f"Quanto é {self.questao_texto_atual}?", font=("Arial", 14, "bold"), fg="#2b6cb0")
+        
+        self.feedback_atual = f"Operação: Subtração\nQuestão: {a} - {b}\n\n" \
+                              f"Como calcular corretamente:\n" \
+                              f"1. Monte a conta armado com {a} em cima e {b} embaixo.\n" \
+                              f"2. Subtraia coluna por coluna começando da unidade. Se o número de cima for menor, 'peça emprestado' para a dezena ao lado.\n" \
+                              f"3. O resultado exato é {self.resposta_correta}.\n\n" \
+                              f"Erros comuns:\n" \
+                              f"• Inverter a ordem na coluna: Subtrair o menor do maior mesmo se o menor estiver em cima.\n" \
+                              f"• Esquecer de reduzir o valor da dezena que cedeu o empréstimo."
+        
+        self.atualizar_feedback("Escreva sua resposta e clique em 'Verificar Resposta'.")
+
+    def nova_multiplicacao(self):
+        self.preparar_nova_questao()
+        a = random.randint(2, 12)
+        b = random.randint(3, 9)
+        self.resposta_correta = a * b
+        self.questao_texto_atual = f"{a} × {b}"
+        
+        self.lbl_pergunta.config(text=f"Quanto é {self.questao_texto_atual}?", font=("Arial", 14, "bold"), fg="#2b6cb0")
+        
+        self.feedback_atual = f"Operação: Multiplicação\nQuestão: {a} × {b}\n\n" \
+                              f"Como calcular corretamente:\n" \
+                              f"1. A multiplicação é uma soma repetida. {a} × {b} significa somar o número {a}, {b} vezes seguidas.\n" \
+                              f"2. Memorizar a tabuada ajuda a acelerar o processo.\n" \
+                              f"3. O resultado exato é {self.resposta_correta}.\n\n" \
+                              f"Erros comuns:\n" \
+                              f"• {a + b}: Somar os números ao invés de multiplicar.\n" \
+                              f"• Errar por uma linha da tabuada."
+        
+        self.atualizar_feedback("Escreva sua resposta e clique em 'Verificar Resposta'.")
+
+    def nova_divisao(self):
+        self.preparar_nova_questao()
+        resposta_aleatoria = random.randint(2, 12)
+        divisor = random.randint(2, 9)
+        dividendo = divisor * resposta_aleatoria
+        self.resposta_correta = resposta_aleatoria
+        self.questao_texto_atual = f"{dividendo} ÷ {divisor}"
+        
+        self.lbl_pergunta.config(text=f"Quanto é {self.questao_texto_atual}?", font=("Arial", 14, "bold"), fg="#2b6cb0")
+        
+        self.feedback_atual = f"Operação: Divisão\nQuestão: {dividendo} ÷ {divisor}\n\n" \
+                              f"Como calcular corretamente:\n" \
+                              f"1. Pense na operação inversa: 'Qual número multiplicado por {divisor} resulta em {dividendo}?'\n" \
+                              f"2. Procurando na tabuada do {divisor}, descobrimos que {divisor} × {self.resposta_correta} = {dividendo}.\n" \
+                              f"3. O resultado correto é {self.resposta_correta}.\n\n" \
+                              f"Erros comuns:\n" \
+                              f"• {dividendo - divisor}: Subtrair o divisor do dividendo por engano.\n" \
+                              f"• Errar a tabuada inversa por pouca diferença."
+        
+        self.atualizar_feedback("Escreva sua resposta e clique em 'Verificar Resposta'.")
+
+    def nova_afim(self):
+        self.preparar_nova_questao()
+        a = random.randint(2, 5)
+        x = random.randint(1, 10) 
+        b = random.randint(1, 20)
+        c = a * x + b
+        self.resposta_correta = x
+        self.questao_texto_atual = f"{a}x + {b} = {c}"
+        
+        self.lbl_pergunta.config(text=f"Resolva a equação afim:\n{self.questao_texto_atual}\nQual o valor de x?", font=("Arial", 13, "bold"), fg="#2f855a")
+        
+        self.feedback_atual = f"Operação: Função/Equação Afim\nQuestão: {a}x + {b} = {c}\n\n" \
+                              f"Passo a passo correto:\n" \
+                              f"1. Isole o termo com x. Passe o {b} para o outro lado invertendo o sinal (subtraindo):\n" \
+                              f"   {a}x = {c} - {b}  =>  {a}x = {c - b}\n" \
+                              f"2. Deixe o x sozinho. O {a} que está multiplicando o x passa para o outro lado dividindo:\n" \
+                              f"   x = {c - b} / {a}\n" \
+                              f"3. Resultado: x = {self.resposta_correta}.\n\n" \
+                              f"Erros comuns:\n" \
+                              f"• Esquecer de inverter o sinal: Somar o {b} do outro lado ({c} + {b}), gerando uma conta totalmente errada.\n" \
+                              f"• Dividir invertido: Fazer {a} / {c - b} em vez de {c - b} / {a}."
+        
+        self.atualizar_feedback("Escreva sua resposta e clique em 'Verificar Resposta'.")
+
+    def verificar_resposta(self):
+        if self.lbl_pergunta.cget("text").startswith("Clique"):
+            messagebox.showwarning("Aviso", "Por favor, selecione uma operação primeiro!")
+            return
+            
+        try:
+            resposta_usuario_str = self.ent_resposta.get().replace(",", ".")
+            resposta_usuario = float(resposta_usuario_str)
+        except ValueError:
+            messagebox.showerror("Erro", "Por favor, digite apenas números válidos.")
+            return
+            
+        if resposta_usuario == self.resposta_correta:
+            messagebox.showinfo("🎉 Acertou!", "Parabéns! Sua resposta está correta.")
+            self.atualizar_feedback(f"Muito bem! Você acertou.\n\n{self.feedback_atual}")
+            # Adiciona ao histórico com marcador de sucesso
+            self.list_historico.insert(tk.END, f"🎉 {self.questao_texto_atual} = {resposta_usuario} (OK)")
+        else:
+            messagebox.showerror("❌ Incorreto", f"Resposta errada. Você digitou {resposta_usuario}.\nA resposta certa é {self.resposta_correta}.")
+            self.atualizar_feedback(f"Atenção ao erro cometido!\nSua resposta: {resposta_usuario} | Resposta Certa: {self.resposta_correta}\n\n{self.feedback_atual}")
+            # Adiciona ao histórico com marcador de erro e mostra qual era a certa
+            self.list_historico.insert(tk.END, f"❌ {self.questao_texto_atual} = {resposta_usuario} [Era {self.resposta_correta}]")
+        
+        # Auto-rolagem do histórico para o item mais recente
+        self.list_historico.see(tk.END)
+
+    def limpar_historico(self):
+        self.list_historico.delete(0, tk.END)
+
+    def atualizar_feedback(self, texto):
+        self.txt_feedback.config(state=tk.NORMAL)
+        self.txt_feedback.delete(1.0, tk.END)
+        self.txt_feedback.insert(tk.END, texto)
+        self.txt_feedback.config(state=tk.DISABLED)
+
+# Inicialização do App
+if __name__ == "__main__":
+    root = tk.Tk()
+    app = AppMatematica(root)
+    root.mainloop()
